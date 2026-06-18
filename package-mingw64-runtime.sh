@@ -4,8 +4,6 @@ set -euo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD_DIR="${PROJECT_ROOT}/vendor/mpv/buildout"
-SOIA_UTILS_DIR="${PROJECT_ROOT}/vendor/soia_utils"
-CONFIG_DATA_SRC="${PROJECT_ROOT}/vendor/config.data"
 OUT_DIR="${PROJECT_ROOT}/release"
 PKG_NAME=""
 DEFAULT_PKG_NAME="libmpv-local-windows-mingw64-x86_64"
@@ -379,48 +377,6 @@ copy_root_mpv_link_libs() {
   fi
 }
 
-copy_soia_utils_libs() {
-  local arch triple dll_src import_lib_src
-  arch="$(infer_windows_target_arch)"
-  case "$arch" in
-    x86_64)
-      triple="x86_64-pc-windows-msvc"
-      ;;
-    aarch64|arm64)
-      triple="aarch64-pc-windows-msvc"
-      ;;
-    *)
-      echo "Unsupported Windows architecture for soia_utils: $arch" >&2
-      exit 1
-      ;;
-  esac
-
-  echo "Packaging soia_utils for Windows target arch: $arch"
-  dll_src="${SOIA_UTILS_DIR}/${triple}/libsoia_utils.dll"
-  if [ ! -f "$dll_src" ]; then
-    echo "soia_utils DLL not found for ${triple}: $dll_src" >&2
-    exit 1
-  fi
-  verify_windows_dll_arch "$dll_src" "$arch"
-  cp -vP "$dll_src" "$BIN_DIR/"
-  verify_windows_dll_arch "$BIN_DIR/$(basename "$dll_src")" "$arch"
-
-  import_lib_src="${SOIA_UTILS_DIR}/${triple}/libsoia_utils.dll.a"
-  if [ -f "$import_lib_src" ]; then
-    cp -vP "$import_lib_src" "$LIB_DIR/"
-  fi
-}
-
-copy_config_data() {
-  if [ ! -f "$CONFIG_DATA_SRC" ]; then
-    echo "Required config file not found: $CONFIG_DATA_SRC" >&2
-    exit 1
-  fi
-
-  mkdir -p "$LIB_DIR"
-  cp -vP "$CONFIG_DATA_SRC" "${LIB_DIR}/config.data"
-}
-
 echo "Preparing mingw64 runtime bundle from: $BUILD_DIR"
 copy_root_mpv_dlls
 TARGET_ARCH="$(infer_windows_target_arch)"
@@ -429,10 +385,8 @@ for file in "$BIN_DIR"/libmpv*.dll; do
   verify_windows_dll_arch "$file" "$TARGET_ARCH"
 done
 copy_root_mpv_link_libs
-copy_soia_utils_libs
-copy_config_data
 
-for file in "$BIN_DIR"/libmpv*.dll "$BIN_DIR"/libsoia_utils*.dll; do
+for file in "$BIN_DIR"/libmpv*.dll; do
   [ -e "$file" ] || continue
   scan_and_copy_deps "$file"
 done

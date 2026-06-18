@@ -1,6 +1,11 @@
-# Soia Mpv Library
+# fyom fork-mpv — libmpv distribution
 
-This project builds the `mpv` library (`libmpv`) used by the Soia Media Player.
+This project builds the `mpv` library (`libmpv`) used by the **fyom** media center.
+
+It is a fork of [`FengZeng/mpv`](https://github.com/FengZeng/mpv) (soia's mpv fork) with the
+closed-source `libsoia_utils` runtime, the `config.data` license token, and the soia-specific
+Vulkan render-context patch **removed**. The result is a clean GPLv2+ libmpv tarball producer
+that fyom fully controls. See [`FORK-NOTES.md`](FORK-NOTES.md) for the exact diff vs upstream.
 
 It is designed for GitHub Actions CI, and can also be run locally for testing.
 
@@ -9,7 +14,6 @@ It is designed for GitHub Actions CI, and can also be run locally for testing.
 Each successful build generates a self-contained runtime package containing:
 
 - `libmpv` runtime library (`.dylib` on macOS, `.dll` on mingw64, `.so` on Linux)
-- `soia_utils` runtime library for the current target platform
 - `libmpv` link libraries on mingw64 (`.lib`/`.a`/`.dll.a`, when generated)
 - all non-system runtime dynamic dependencies (recursive)
 - Linux package includes runtime dependencies recursively (excluding core glibc/loader libraries)

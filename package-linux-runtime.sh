@@ -4,8 +4,6 @@ set -euo pipefail
 
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD_DIR="${PROJECT_ROOT}/vendor/mpv/buildout"
-SOIA_UTILS_DIR="${PROJECT_ROOT}/vendor/soia_utils"
-CONFIG_DATA_SRC="${PROJECT_ROOT}/vendor/config.data"
 OUT_DIR="${PROJECT_ROOT}/release"
 PKG_NAME=""
 DEFAULT_PKG_NAME="libmpv-local-linux"
@@ -304,47 +302,10 @@ copy_root_mpv_libs() {
   fi
 }
 
-copy_soia_utils_lib() {
-  local arch triple src
-  arch="$(uname -m)"
-  case "$arch" in
-    x86_64)
-      triple="x86_64-unknown-linux-gnu"
-      ;;
-    aarch64|arm64)
-      triple="aarch64-unknown-linux-gnu"
-      ;;
-    *)
-      echo "Unsupported Linux architecture for soia_utils: $arch" >&2
-      exit 1
-      ;;
-  esac
-
-  src="${SOIA_UTILS_DIR}/${triple}/libsoia_utils.so"
-  if [ ! -f "$src" ]; then
-    echo "soia_utils shared library not found for ${triple}: $src" >&2
-    exit 1
-  fi
-
-  cp -vP "$src" "$LIB_DIR/"
-}
-
-copy_config_data() {
-  if [ ! -f "$CONFIG_DATA_SRC" ]; then
-    echo "Required config file not found: $CONFIG_DATA_SRC" >&2
-    exit 1
-  fi
-
-  mkdir -p "$LIB_DIR"
-  cp -vP "$CONFIG_DATA_SRC" "${LIB_DIR}/config.data"
-}
-
 echo "Preparing Linux runtime bundle from: $BUILD_DIR"
 copy_root_mpv_libs
-copy_soia_utils_lib
-copy_config_data
 
-for file in "$LIB_DIR"/libmpv*.so* "$LIB_DIR"/libsoia_utils*.so*; do
+for file in "$LIB_DIR"/libmpv*.so*; do
   [ -e "$file" ] || continue
   scan_and_copy_deps "$file"
 done
