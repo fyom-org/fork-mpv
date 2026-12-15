@@ -72,7 +72,10 @@ rewrite + three `package-*-runtime.sh` edits.
 
 The `v0.42.0` bump (from `v0.41.0`) only changes version pins: `download.sh` defaults to
 `MPV_VERSION=0.42.0`, and the libplacebo overlay port moves to `v7.387.0` because mpv 0.42
-requires libplacebo `>=7.387.0` (the previous `v7.360.1` pin is too old). All Meson options
+requires libplacebo `>=7.387.0` (the previous `v7.360.1` pin is too old). The vcpkg overlay
+also pins `vulkan-headers` to `1.4.345` — the exact version libplacebo 7.387.0's submodule
+locks — because the baseline pin provides 1.4.341, whose headers mismatch libplacebo's
+generated Vulkan tables and fail the macOS build. All Meson options
 used by the build scripts still exist in 0.42. Two CI consequences of the bump are handled in
 the workflows: `build-linux.sh` now builds libplacebo 7.387.0 from source when the distro copy
 is too old (Ubuntu 24.04 ships 6.338.2; the Linux jobs do not use vcpkg), and the Windows x64
