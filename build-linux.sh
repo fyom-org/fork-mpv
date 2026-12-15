@@ -66,6 +66,7 @@ elif ! pkg-config --atleast-version="$LIBPLACEBO_VERSION" libplacebo 2>/dev/null
     meson setup "$LIBPLACEBO_SRC/build" "$LIBPLACEBO_SRC" \
         --prefix="$LIBPLACEBO_PREFIX" \
         --buildtype=release \
+        -Dlibdir=lib \
         -Dvulkan=enabled \
         -Dopengl=enabled \
         -Dshaderc=enabled \
