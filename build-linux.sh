@@ -101,7 +101,9 @@ elif ! pkg-config --atleast-version="$WAYLAND_VERSION" wayland-client 2>/dev/nul
     meson setup "$WAYLAND_SRC/build" "$WAYLAND_SRC" \
         --prefix="$WAYLAND_PREFIX" \
         --buildtype=release \
-        -Dlibdir=lib
+        -Dlibdir=lib \
+        -Ddocumentation=false \
+        -Dtests=false
     meson compile -C "$WAYLAND_SRC/build"
     meson install -C "$WAYLAND_SRC/build"
     export PKG_CONFIG_PATH="$WAYLAND_PREFIX/lib/pkgconfig:$PKG_CONFIG_PATH"
@@ -124,7 +126,8 @@ elif ! pkg-config --atleast-version="$WAYLAND_PROTOCOLS_VERSION" wayland-protoco
     rm -rf "$WP_SRC/build"
     meson setup "$WP_SRC/build" "$WP_SRC" \
         --prefix="$WAYLAND_PROTOCOLS_PREFIX" \
-        --buildtype=release
+        --buildtype=release \
+        -Dtests=false
     meson compile -C "$WP_SRC/build"
     meson install -C "$WP_SRC/build"
     export PKG_CONFIG_PATH="$WAYLAND_PROTOCOLS_PREFIX/share/pkgconfig:$PKG_CONFIG_PATH"

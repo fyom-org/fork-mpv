@@ -234,6 +234,15 @@ mkdir -p "$FFMPEG_DIR"
 curl --fail --location --retry 3 --retry-delay 2 --output "$FFMPEG_TARBALL" "$FFMPEG_SOURCE_URL"
 tar -zxf "$FFMPEG_TARBALL" -C "$FFMPEG_DIR" --strip-components=1
 
+# FFmpeg n8.1 libavfilter/vsrc_gfxcapture_winrt.cpp uses
+# std::system_error without including <system_error>; clang
+# (CLANGARM64, libc++) rejects it while libstdc++ compiles by luck.
+# Add the missing include to the downloaded source when absent.
+GFXCAPTURE_SRC="$FFMPEG_DIR/libavfilter/vsrc_gfxcapture_winrt.cpp"
+if [ -f "$GFXCAPTURE_SRC" ] && ! grep -q "#include <system_error>" "$GFXCAPTURE_SRC"; then
+    awk 'NR==1{print "#include <system_error>"} {print}' "$GFXCAPTURE_SRC" > "$GFXCAPTURE_SRC.tmp"
+    mv "$GFXCAPTURE_SRC.tmp" "$GFXCAPTURE_SRC"
+fi
 pushd "$FFMPEG_DIR" >/dev/null
 
 CONFIGURE_ARGS=(
