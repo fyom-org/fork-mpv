@@ -168,7 +168,7 @@ jobs:
             libxss-dev libxpresent-dev \
             libwayland-dev wayland-protocols libxkbcommon-dev \
             libarchive-dev libbluray-dev libcdio-paranoia-dev libdvdnav-dev \
-            libzimg-dev libplacebo-dev libvulkan-dev
+            libzimg-dev libplacebo-dev libvulkan-dev libshaderc-dev spirv-headers
 
       - name: Install Meson
         run: |
@@ -229,14 +229,14 @@ jobs:
         include:
           - arch: x86_64
             runner: windows-2022
-            msystem: MINGW64
-            mingw_prefix: /mingw64
-            pkg_prefix: mingw-w64-x86_64
+            msystem: UCRT64
+            mingw_prefix: /ucrt64
+            pkg_prefix: mingw-w64-ucrt-x86_64
             ffmpeg_arch: x86_64
             ffmpeg_cc: gcc
             ffmpeg_cxx: g++
-            ffmpeg_build_name: mingw64
-            package_suffix: mingw64-x86_64
+            ffmpeg_build_name: ucrt64
+            package_suffix: ucrt64-x86_64
           - arch: arm64
             runner: windows-11-arm
             msystem: CLANGARM64
@@ -289,7 +289,7 @@ jobs:
       - name: Install x64 assembler
         if: ${{ matrix.arch == 'x86_64' }}
         shell: msys2 {0}
-        run: pacman --noconfirm -S --needed mingw-w64-x86_64-nasm
+        run: pacman --noconfirm -S --needed ${{ matrix.pkg_prefix }}-nasm
 
       - name: Show build environment
         shell: msys2 {0}

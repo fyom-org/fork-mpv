@@ -44,7 +44,7 @@ jobs:
             libxss-dev libxpresent-dev \
             libwayland-dev wayland-protocols libxkbcommon-dev \
             libarchive-dev libbluray-dev libcdio-paranoia-dev libdvdnav-dev \
-            libzimg-dev libplacebo-dev libvulkan-dev
+            libzimg-dev libplacebo-dev libvulkan-dev libshaderc-dev spirv-headers
 
       - name: Install Meson
         run: |
@@ -111,7 +111,7 @@ jobs:
             libxss-dev libxpresent-dev \
             libwayland-dev wayland-protocols libxkbcommon-dev \
             libarchive-dev libbluray-dev libcdio-paranoia-dev libdvdnav-dev \
-            libzimg-dev libplacebo-dev libvulkan-dev
+            libzimg-dev libplacebo-dev libvulkan-dev libshaderc-dev spirv-headers
 
       - name: Install Meson
         run: |

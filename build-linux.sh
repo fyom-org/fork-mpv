@@ -44,6 +44,40 @@ fi
 export XDG_CACHE_HOME="${XDG_CACHE_HOME:-$PROJECT_ROOT/.cache}"
 mkdir -p "$XDG_CACHE_HOME"
 
+# mpv 0.42 requires libplacebo >= 7.387.0. Ubuntu 24.04 ships 6.338.2,
+# which is too old, so build the pinned libplacebo from source (with its
+# Vulkan-Headers submodule) when no satisfying copy is installed.
+LIBPLACEBO_VERSION="7.387.0"
+LIBPLACEBO_PREFIX="$VENDOR_DIR/libplacebo-$LIBPLACEBO_VERSION"
+if [ -f "$LIBPLACEBO_PREFIX/lib/pkgconfig/libplacebo.pc" ]; then
+    export PKG_CONFIG_PATH="$LIBPLACEBO_PREFIX/lib/pkgconfig:$PKG_CONFIG_PATH"
+    export LD_LIBRARY_PATH="$LIBPLACEBO_PREFIX/lib:${LD_LIBRARY_PATH:-}"
+elif ! pkg-config --atleast-version="$LIBPLACEBO_VERSION" libplacebo 2>/dev/null; then
+    echo "Building libplacebo v$LIBPLACEBO_VERSION from source..."
+    LIBPLACEBO_SRC="$VENDOR_DIR/libplacebo-src"
+    if [ ! -d "$LIBPLACEBO_SRC/.git" ]; then
+        rm -rf "$LIBPLACEBO_SRC"
+        git clone --depth 1 --branch "v$LIBPLACEBO_VERSION" \
+            https://github.com/haasn/libplacebo.git "$LIBPLACEBO_SRC"
+        git -C "$LIBPLACEBO_SRC" submodule update --init --depth 1 3rdparty/Vulkan-Headers
+    fi
+    rm -rf "$LIBPLACEBO_SRC/build"
+    meson setup "$LIBPLACEBO_SRC/build" "$LIBPLACEBO_SRC" \
+        --prefix="$LIBPLACEBO_PREFIX" \
+        --buildtype=release \
+        -Dvulkan=enabled \
+        -Dopengl=enabled \
+        -Dshaderc=enabled \
+        -Ddemos=false \
+        -Dtests=false \
+        -Dbench=false \
+        -Dfuzz=false
+    meson compile -C "$LIBPLACEBO_SRC/build"
+    meson install -C "$LIBPLACEBO_SRC/build"
+    export PKG_CONFIG_PATH="$LIBPLACEBO_PREFIX/lib/pkgconfig:$PKG_CONFIG_PATH"
+    export LD_LIBRARY_PATH="$LIBPLACEBO_PREFIX/lib:${LD_LIBRARY_PATH:-}"
+fi
+
 echo "Building with FFMPEG_PREFIX=$FFMPEG_PREFIX (exists: $([ -d "$FFMPEG_PREFIX" ] && echo yes || echo no))"
 echo "Using PKG_CONFIG_PATH=$PKG_CONFIG_PATH"
 

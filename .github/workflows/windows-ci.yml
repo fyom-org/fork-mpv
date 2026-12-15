@@ -29,47 +29,47 @@ jobs:
     permissions:
       contents: read
     env:
-      MINGW_PREFIX: /mingw64
+      MINGW_PREFIX: /ucrt64
       FFMPEG_ARCH: x86_64
       FFMPEG_CC: gcc
       FFMPEG_CXX: g++
-      FFMPEG_BUILD_NAME: mingw64
+      FFMPEG_BUILD_NAME: ucrt64
     steps:
       - uses: actions/checkout@v6
 
-      - name: Setup MSYS2 (MINGW64)
+      - name: Setup MSYS2 (UCRT64)
         uses: msys2/setup-msys2@v2
         with:
-          msystem: MINGW64
+          msystem: UCRT64
           update: true
           install: >-
             base-devel
             git
-            mingw-w64-x86_64-toolchain
-            mingw-w64-x86_64-meson
-            mingw-w64-x86_64-ninja
-            mingw-w64-x86_64-pkgconf
-            mingw-w64-x86_64-python
-            mingw-w64-x86_64-bzip2
-            mingw-w64-x86_64-libass
-            mingw-w64-x86_64-libjpeg-turbo
-            mingw-w64-x86_64-luajit
-            mingw-w64-x86_64-opus
-            mingw-w64-x86_64-uchardet
-            mingw-w64-x86_64-libplacebo
-            mingw-w64-x86_64-libbluray
-            mingw-w64-x86_64-libcdio-paranoia
-            mingw-w64-x86_64-libdvdnav
-            mingw-w64-x86_64-rubberband
-            mingw-w64-x86_64-zimg
-            mingw-w64-x86_64-zlib
-            mingw-w64-x86_64-xz
-            mingw-w64-x86_64-vulkan-loader
-            mingw-w64-x86_64-vulkan-headers
+            mingw-w64-ucrt-x86_64-toolchain
+            mingw-w64-ucrt-x86_64-meson
+            mingw-w64-ucrt-x86_64-ninja
+            mingw-w64-ucrt-x86_64-pkgconf
+            mingw-w64-ucrt-x86_64-python
+            mingw-w64-ucrt-x86_64-bzip2
+            mingw-w64-ucrt-x86_64-libass
+            mingw-w64-ucrt-x86_64-libjpeg-turbo
+            mingw-w64-ucrt-x86_64-luajit
+            mingw-w64-ucrt-x86_64-opus
+            mingw-w64-ucrt-x86_64-uchardet
+            mingw-w64-ucrt-x86_64-libplacebo
+            mingw-w64-ucrt-x86_64-libbluray
+            mingw-w64-ucrt-x86_64-libcdio-paranoia
+            mingw-w64-ucrt-x86_64-libdvdnav
+            mingw-w64-ucrt-x86_64-rubberband
+            mingw-w64-ucrt-x86_64-zimg
+            mingw-w64-ucrt-x86_64-zlib
+            mingw-w64-ucrt-x86_64-xz
+            mingw-w64-ucrt-x86_64-vulkan-loader
+            mingw-w64-ucrt-x86_64-vulkan-headers
 
       - name: Install x64 assembler
         shell: msys2 {0}
-        run: pacman --noconfirm -S --needed mingw-w64-x86_64-nasm
+        run: pacman --noconfirm -S --needed mingw-w64-ucrt-x86_64-nasm
 
       - name: Show build environment
         shell: msys2 {0}
@@ -97,7 +97,7 @@ jobs:
         run: |
           set -euo pipefail
           LABEL="manual-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:7}"
-          PKG_NAME="libmpv-${LABEL}-windows-mingw64-x64"
+          PKG_NAME="libmpv-${LABEL}-windows-ucrt64-x64"
           bash ./package-mingw64-runtime.sh \
             --build-dir "$GITHUB_WORKSPACE/vendor/mpv/buildout" \
             --out-dir "$GITHUB_WORKSPACE/release" \
