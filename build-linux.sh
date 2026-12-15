@@ -80,6 +80,56 @@ elif ! pkg-config --atleast-version="$LIBPLACEBO_VERSION" libplacebo 2>/dev/null
     export LD_LIBRARY_PATH="$LIBPLACEBO_PREFIX/lib:${LD_LIBRARY_PATH:-}"
 fi
 
+# mpv 0.42 requires wayland-client >= 1.23.0 and wayland-protocols
+# >= 1.38. Ubuntu 24.04 ships wayland 1.22 / protocols 1.36, so build
+# both from source when the installed versions are too old.
+WAYLAND_VERSION="1.24.0"
+WAYLAND_PREFIX="$VENDOR_DIR/wayland-$WAYLAND_VERSION"
+if [ -f "$WAYLAND_PREFIX/lib/pkgconfig/wayland-client.pc" ]; then
+    export PKG_CONFIG_PATH="$WAYLAND_PREFIX/lib/pkgconfig:$PKG_CONFIG_PATH"
+    export PATH="$WAYLAND_PREFIX/bin:$PATH"
+    export LD_LIBRARY_PATH="$WAYLAND_PREFIX/lib:${LD_LIBRARY_PATH:-}"
+elif ! pkg-config --atleast-version="$WAYLAND_VERSION" wayland-client 2>/dev/null; then
+    echo "Building wayland v$WAYLAND_VERSION from source..."
+    WAYLAND_SRC="$VENDOR_DIR/wayland-src"
+    if [ ! -d "$WAYLAND_SRC/.git" ]; then
+        rm -rf "$WAYLAND_SRC"
+        git clone --depth 1 --branch "$WAYLAND_VERSION" \
+            https://gitlab.freedesktop.org/wayland/wayland.git "$WAYLAND_SRC"
+    fi
+    rm -rf "$WAYLAND_SRC/build"
+    meson setup "$WAYLAND_SRC/build" "$WAYLAND_SRC" \
+        --prefix="$WAYLAND_PREFIX" \
+        --buildtype=release \
+        -Dlibdir=lib
+    meson compile -C "$WAYLAND_SRC/build"
+    meson install -C "$WAYLAND_SRC/build"
+    export PKG_CONFIG_PATH="$WAYLAND_PREFIX/lib/pkgconfig:$PKG_CONFIG_PATH"
+    export PATH="$WAYLAND_PREFIX/bin:$PATH"
+    export LD_LIBRARY_PATH="$WAYLAND_PREFIX/lib:${LD_LIBRARY_PATH:-}"
+fi
+
+WAYLAND_PROTOCOLS_VERSION="1.41"
+WAYLAND_PROTOCOLS_PREFIX="$VENDOR_DIR/wayland-protocols-$WAYLAND_PROTOCOLS_VERSION"
+if [ -f "$WAYLAND_PROTOCOLS_PREFIX/share/pkgconfig/wayland-protocols.pc" ]; then
+    export PKG_CONFIG_PATH="$WAYLAND_PROTOCOLS_PREFIX/share/pkgconfig:$PKG_CONFIG_PATH"
+elif ! pkg-config --atleast-version="$WAYLAND_PROTOCOLS_VERSION" wayland-protocols 2>/dev/null; then
+    echo "Building wayland-protocols $WAYLAND_PROTOCOLS_VERSION from source..."
+    WP_SRC="$VENDOR_DIR/wayland-protocols-src"
+    if [ ! -d "$WP_SRC/.git" ]; then
+        rm -rf "$WP_SRC"
+        git clone --depth 1 --branch "$WAYLAND_PROTOCOLS_VERSION" \
+            https://gitlab.freedesktop.org/wayland/wayland-protocols.git "$WP_SRC"
+    fi
+    rm -rf "$WP_SRC/build"
+    meson setup "$WP_SRC/build" "$WP_SRC" \
+        --prefix="$WAYLAND_PROTOCOLS_PREFIX" \
+        --buildtype=release
+    meson compile -C "$WP_SRC/build"
+    meson install -C "$WP_SRC/build"
+    export PKG_CONFIG_PATH="$WAYLAND_PROTOCOLS_PREFIX/share/pkgconfig:$PKG_CONFIG_PATH"
+fi
+
 echo "Building with FFMPEG_PREFIX=$FFMPEG_PREFIX (exists: $([ -d "$FFMPEG_PREFIX" ] && echo yes || echo no))"
 echo "Using PKG_CONFIG_PATH=$PKG_CONFIG_PATH"
 
