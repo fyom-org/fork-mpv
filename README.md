@@ -36,7 +36,7 @@ bash ./build-macos.sh
 Build a specific mpv version:
 
 ```bash
-MPV_VERSION=0.41.0 bash ./download.sh
+MPV_VERSION=0.42.0 bash ./download.sh
 bash ./build-ffmpeg.sh
 bash ./build-macos.sh
 ```

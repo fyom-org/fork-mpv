@@ -56,15 +56,24 @@ closed-source or soia-specific components.
 
 ## Release tagging convention
 
-fyom-controlled tags: `fyom-v0.41.0-r1`, `fyom-v0.41.0-r2`, … (based on upstream mpv `v0.41.0`).
-Published to `fyom-org/fork-mpv` GitHub Releases. fyom's `scripts/runtime_libs_release_config.env`
-pins `MPV_RELEASE_REPO=fyom-org/fork-mpv` + `MPV_RELEASE_TAG=fyom-v0.41.0-r1`.
+fyom-controlled tags: `fyom-v0.41.0-r1`, `fyom-v0.41.0-r2`, … (based on upstream mpv `v0.41.0`),
+and `v0.42.0-fyom` for the `v0.42.0` line. Published to `fyom-org/fork-mpv` GitHub Releases.
+fyom's `scripts/runtime_libs_release_config.env` pins `MPV_RELEASE_REPO=fyom-org/fork-mpv`
++ `MPV_RELEASE_TAG=fyom-v0.41.0-r1` (update that pin separately once a `v0.42.0-fyom` release
+is published).
 
 ## Upstream sync
 
-Periodically rebase this fork on `FengZeng/mpv` upstream to pick up vcpkg baseline bumps + mpv
-upstream fixes. The strips above are the only divergence — a rebase replays them cleanly because
-they are pure deletions + one `download.sh` rewrite + three `package-*-runtime.sh` edits.
+The mpv source itself comes from `mpv-player/mpv` releases (`download.sh` pins the version);
+`FengZeng/mpv` only supplies the build/packaging scripts on top. Periodically rebase those
+scripts on `FengZeng/mpv` to pick up vcpkg baseline bumps. The strips above are the only
+divergence — a rebase replays them cleanly because they are pure deletions + one `download.sh`
+rewrite + three `package-*-runtime.sh` edits.
+
+The `v0.42.0` bump (from `v0.41.0`) only changes version pins: `download.sh` defaults to
+`MPV_VERSION=0.42.0`, and the libplacebo overlay port moves to `v7.387.0` because mpv 0.42
+requires libplacebo `>=7.387.0` (the previous `v7.360.1` pin is too old). All Meson options
+used by the build scripts still exist in 0.42.
 
 ## License
 

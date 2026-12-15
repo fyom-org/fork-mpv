@@ -1,7 +1,7 @@
 vcpkg_check_linkage(ONLY_DYNAMIC_LIBRARY)
 
 set(LIBPLACEBO_REPO "https://github.com/haasn/libplacebo.git")
-set(LIBPLACEBO_TAG "v7.360.1")
+set(LIBPLACEBO_TAG "v7.387.0")
 
 if(DEFINED ENV{LIBPLACEBO_REPO} AND NOT "$ENV{LIBPLACEBO_REPO}" STREQUAL "")
     set(LIBPLACEBO_REPO "$ENV{LIBPLACEBO_REPO}")

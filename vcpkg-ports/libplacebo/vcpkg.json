@@ -1,6 +1,6 @@
 {
   "name": "libplacebo",
-  "version-string": "7.360.1",
+  "version-string": "7.387.0",
   "description": "Reusable library for GPU-accelerated rendering and video/image processing primitives.",
   "homepage": "https://code.videolan.org/videolan/libplacebo",
   "license": "LGPL-2.1-or-later",
