@@ -133,6 +133,53 @@ elif ! pkg-config --atleast-version="$WAYLAND_PROTOCOLS_VERSION" wayland-protoco
     export PKG_CONFIG_PATH="$WAYLAND_PROTOCOLS_PREFIX/share/pkgconfig:$PKG_CONFIG_PATH"
 fi
 
+# mpv 0.42 requires vulkan >= 1.4.309. Ubuntu 24.04 ships 1.3.275, so
+# build Vulkan-Headers and Vulkan-Loader when the installed loader is
+# too old.
+VULKAN_VERSION="1.4.371"
+VULKAN_PREFIX="$VENDOR_DIR/vulkan-$VULKAN_VERSION"
+if [ -f "$VULKAN_PREFIX/lib/pkgconfig/vulkan.pc" ]; then
+    export PKG_CONFIG_PATH="$VULKAN_PREFIX/lib/pkgconfig:$PKG_CONFIG_PATH"
+    export LD_LIBRARY_PATH="$VULKAN_PREFIX/lib:${LD_LIBRARY_PATH:-}"
+elif ! pkg-config --atleast-version="$VULKAN_VERSION" vulkan 2>/dev/null; then
+    echo "Building Vulkan-Headers and Vulkan-Loader v$VULKAN_VERSION from source..."
+    VH_SRC="$VENDOR_DIR/Vulkan-Headers-src"
+    VL_SRC="$VENDOR_DIR/Vulkan-Loader-src"
+    if [ ! -d "$VH_SRC/CMakeLists.txt" ]; then
+        rm -rf "$VH_SRC"
+        mkdir -p "$VH_SRC"
+        curl --fail --location --retry 3 --retry-delay 2 \
+            --output "$VENDOR_DIR/Vulkan-Headers.tar.gz" \
+            "https://github.com/KhronosGroup/Vulkan-Headers/archive/refs/tags/v$VULKAN_VERSION.tar.gz"
+        tar -zxf "$VENDOR_DIR/Vulkan-Headers.tar.gz" -C "$VH_SRC" --strip-components=1
+    fi
+    cmake -S "$VH_SRC" -B "$VH_SRC/build" \
+        -DCMAKE_INSTALL_PREFIX="$VULKAN_PREFIX" \
+        -DCMAKE_INSTALL_LIBDIR=lib \
+        -DCMAKE_BUILD_TYPE=Release
+    cmake --build "$VH_SRC/build"
+    cmake --install "$VH_SRC/build"
+    if [ ! -d "$VL_SRC/CMakeLists.txt" ]; then
+        rm -rf "$VL_SRC"
+        mkdir -p "$VL_SRC"
+        curl --fail --location --retry 3 --retry-delay 2 \
+            --output "$VENDOR_DIR/Vulkan-Loader.tar.gz" \
+            "https://github.com/KhronosGroup/Vulkan-Loader/archive/refs/tags/v$VULKAN_VERSION.tar.gz"
+        tar -zxf "$VENDOR_DIR/Vulkan-Loader.tar.gz" -C "$VL_SRC" --strip-components=1
+    fi
+    rm -rf "$VL_SRC/build"
+    cmake -S "$VL_SRC" -B "$VL_SRC/build" \
+        -DCMAKE_INSTALL_PREFIX="$VULKAN_PREFIX" \
+        -DCMAKE_INSTALL_LIBDIR=lib \
+        -DCMAKE_BUILD_TYPE=Release \
+        -DVULKAN_HEADERS_INSTALL_DIR="$VULKAN_PREFIX" \
+        -DBUILD_TESTS=OFF
+    cmake --build "$VL_SRC/build"
+    cmake --install "$VL_SRC/build"
+    export PKG_CONFIG_PATH="$VULKAN_PREFIX/lib/pkgconfig:$PKG_CONFIG_PATH"
+    export LD_LIBRARY_PATH="$VULKAN_PREFIX/lib:${LD_LIBRARY_PATH:-}"
+fi
+
 echo "Building with FFMPEG_PREFIX=$FFMPEG_PREFIX (exists: $([ -d "$FFMPEG_PREFIX" ] && echo yes || echo no))"
 echo "Using PKG_CONFIG_PATH=$PKG_CONFIG_PATH"
 
