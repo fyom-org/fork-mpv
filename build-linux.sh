@@ -46,7 +46,8 @@ mkdir -p "$XDG_CACHE_HOME"
 
 # mpv 0.42 requires libplacebo >= 7.387.0. Ubuntu 24.04 ships 6.338.2,
 # which is too old, so build the pinned libplacebo from source (with its
-# Vulkan-Headers submodule) when no satisfying copy is installed.
+# submodules: Vulkan-Headers and glad for the OpenGL loader) when no
+# satisfying copy is installed.
 LIBPLACEBO_VERSION="7.387.0"
 LIBPLACEBO_PREFIX="$VENDOR_DIR/libplacebo-$LIBPLACEBO_VERSION"
 if [ -f "$LIBPLACEBO_PREFIX/lib/pkgconfig/libplacebo.pc" ]; then
@@ -59,7 +60,7 @@ elif ! pkg-config --atleast-version="$LIBPLACEBO_VERSION" libplacebo 2>/dev/null
         rm -rf "$LIBPLACEBO_SRC"
         git clone --depth 1 --branch "v$LIBPLACEBO_VERSION" \
             https://github.com/haasn/libplacebo.git "$LIBPLACEBO_SRC"
-        git -C "$LIBPLACEBO_SRC" submodule update --init --depth 1 3rdparty/Vulkan-Headers
+        git -C "$LIBPLACEBO_SRC" submodule update --init --depth 1
     fi
     rm -rf "$LIBPLACEBO_SRC/build"
     meson setup "$LIBPLACEBO_SRC/build" "$LIBPLACEBO_SRC" \
