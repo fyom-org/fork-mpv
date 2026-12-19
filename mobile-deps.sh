@@ -131,6 +131,11 @@ mobile_autotools_static() {
     local src="$MOBILE_SRC_DIR/$name"
     (
         cd "$src"
+        # Sources are shared between iOS slices, so drop objects built for the
+        # previous slice; otherwise make installs a library for the wrong arch.
+        if [ -f Makefile ]; then
+            make distclean >/dev/null 2>&1 || true
+        fi
         if [ ! -x ./configure ]; then
             if [ -x ./autogen.sh ]; then
                 ./autogen.sh
