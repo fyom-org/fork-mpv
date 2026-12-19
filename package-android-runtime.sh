@@ -72,7 +72,7 @@ find_readelf() {
   local candidate
   if [ -n "${ANDROID_NDK_HOME:-}" ] && [ -d "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt" ]; then
     candidate="$(find "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt" -maxdepth 3 \
-      -type f -name 'llvm-readelf' 2>/dev/null | head -n 1)"
+      -name 'llvm-readelf' 2>/dev/null | head -n 1)"
     if [ -n "$candidate" ]; then
       echo "$candidate"
       return 0
@@ -93,7 +93,8 @@ echo "Verifying $SO"
 "$READELF" -h "$SO" | grep -E 'Class:|Machine:'
 
 echo "==> Checking 16 KB ELF PT_LOAD alignment:"
-"$READELF" -l "$SO" | awk '/^[[:space:]]*LOAD/{print}'
+# -W: without it llvm-readelf wraps long LOAD rows, hiding the Align column.
+"$READELF" -lW "$SO" | awk '/^[[:space:]]*LOAD/{print}'
 while read -r line; do
   align="${line##* }"
   [ -n "$align" ] || continue
@@ -101,7 +102,7 @@ while read -r line; do
     echo "PT_LOAD segment is not 16 KB aligned: $line" >&2
     exit 1
   fi
-done < <("$READELF" -l "$SO" | awk '/^[[:space:]]*LOAD/{print}')
+done < <("$READELF" -lW "$SO" | awk '/^[[:space:]]*LOAD/{print}')
 
 echo "==> Checking dynamic dependencies:"
 BAD_DEPS=""
@@ -115,7 +116,7 @@ while IFS= read -r dep; do
       BAD_DEPS="${BAD_DEPS}${BAD_DEPS:+$'\n'}${dep}"
       ;;
   esac
-done < <("$READELF" -d "$SO" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p')
+done < <("$READELF" -dW "$SO" | sed -n 's/.*(NEEDED).*\[\(.*\)\]/\1/p')
 if [ -n "$BAD_DEPS" ]; then
   echo "Non-system dynamic dependencies detected:" >&2
   echo "$BAD_DEPS" >&2
