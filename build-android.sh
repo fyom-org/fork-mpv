@@ -271,7 +271,10 @@ if ! "$READELF" -h "$MOBILE_OUT_DIR/lib/libmpv.so" | grep -q "$ELF_MACHINE"; the
     echo "Unexpected ELF machine in $MOBILE_OUT_DIR/lib/libmpv.so" >&2
     exit 1
 fi
-if ! "$NM" -D --defined-only "$MOBILE_OUT_DIR/lib/libmpv.so" | grep -q ' T mpv_create$'; then
+# awk consumes the whole symbol table; grep -q would exit early, kill nm with
+# SIGPIPE, and trip pipefail even when the symbol is present.
+if ! "$NM" -D --defined-only "$MOBILE_OUT_DIR/lib/libmpv.so" \
+    | awk '$NF == "mpv_create" { found = 1 } END { exit !found }'; then
     echo "mpv_create is not exported from $MOBILE_OUT_DIR/lib/libmpv.so" >&2
     exit 1
 fi
