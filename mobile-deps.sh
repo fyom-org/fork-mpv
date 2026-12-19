@@ -71,10 +71,13 @@ mobile_fetch() {
         return 0
     fi
     local tmp="${dest}.download"
-    rm -rf "$tmp"
+    local archive="${tmp}.archive"
+    rm -rf "$tmp" "$archive"
     mkdir -p "$tmp"
     echo "==> Downloading $url"
-    curl --fail --location --retry 3 --retry-delay 2 "$url" | tar -x --strip-components=1 -C "$tmp"
+    curl --fail --location --retry 3 --retry-delay 2 --output "$archive" "$url"
+    tar -xf "$archive" --strip-components=1 -C "$tmp"
+    rm -f "$archive"
     rm -rf "$dest"
     mv "$tmp" "$dest"
 }
