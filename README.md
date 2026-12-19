@@ -13,11 +13,15 @@ It is designed for GitHub Actions CI, and can also be run locally for testing.
 
 Each successful build generates a self-contained runtime package containing:
 
-- `libmpv` runtime library (`.dylib` on macOS, `.dll` on mingw64, `.so` on Linux)
+- `libmpv` runtime library (`.dylib` on macOS, `.dll` on mingw64, `.so` on Linux/Android)
 - `libmpv` link libraries on mingw64 (`.lib`/`.a`/`.dll.a`, when generated)
 - all non-system runtime dynamic dependencies (recursive)
 - Linux package includes runtime dependencies recursively (excluding core glibc/loader libraries)
 - rewritten install names (`@rpath`) and runtime search path (`@loader_path`) on macOS
+- Android packages carry `lib/libmpv.so` + `include/mpv` and link every dependency
+  statically (only Android NDK system libraries are dynamic)
+- iOS packages carry an unsigned `Libmpv.xcframework` (device arm64 + simulator arm64)
+  with the same static dependency set
 - SHA256 checksum file
 
 This package is intended to run without requiring Homebrew on the target machine.
@@ -111,3 +115,43 @@ Build a local runtime package:
 ```bash
 bash ./package-linux-runtime.sh --pkg-name libmpv-local-linux
 ```
+
+## Local Build (Android)
+
+Install the Android NDK (r27c is what CI uses) and point `ANDROID_NDK_HOME` at it.
+Build tools needed: `meson`, `ninja`, `cmake`, `pkg-config`, `nasm`, `autoconf`,
+`automake`, `libtool`, and Python `jinja2` (for libplacebo's glad submodule):
+
+```bash
+export ANDROID_NDK_HOME=$HOME/android-ndk-r27c
+export ANDROID_API=26
+bash ./download.sh
+bash ./build-android.sh arm64-v8a
+bash ./build-android.sh x86_64
+```
+
+The build tree is `vendor/mobile/android-<abi>` with `lib/libmpv.so` and
+`include/mpv`. Copy `libmpv.so` into your app's `jniLibs/<abi>/` directory.
+Package it:
+
+```bash
+bash ./package-android-runtime.sh \
+  --build-dir vendor/mobile/android-arm64-v8a \
+  --pkg-name libmpv-local-android-arm64-v8a
+```
+
+`ANDROID_API` below 28 also builds GNU libiconv statically; 28+ uses bionic's iconv.
+
+## Local Build (iOS)
+
+Requires macOS with Xcode. Toolchain: `meson`, `ninja`, `cmake`, `pkg-config`,
+`autoconf`, `automake`, `libtool`, Python `jinja2`:
+
+```bash
+bash ./download.sh
+IOS_DEPLOYMENT_TARGET=16.0 bash ./build-ios.sh
+bash ./package-ios-runtime.sh --pkg-name libmpv-local-ios-xcframework
+```
+
+The result is `vendor/mobile/ios/Libmpv.xcframework` (device arm64 +
+simulator arm64). Set `BUILD_SIM_X86_64=1` to add an x86_64 simulator slice.

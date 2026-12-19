@@ -1,0 +1,162 @@
+name: Manual Build - Android
+
+on:
+  workflow_dispatch:
+    inputs:
+      abi:
+        description: "Android ABI to build"
+        required: true
+        default: "all"
+        type: choice
+        options:
+          - all
+          - arm64-v8a
+          - x86_64
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-manual-${{ github.ref }}-${{ inputs.abi }}
+  cancel-in-progress: false
+
+jobs:
+  android-arm64:
+    if: ${{ inputs.abi == 'all' || inputs.abi == 'arm64-v8a' }}
+    name: Build libmpv (Android / arm64-v8a)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    env:
+      ANDROID_API: "26"
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install build toolchain
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential curl git unzip make \
+            cmake ninja-build pkg-config \
+            nasm autoconf automake libtool \
+            python3 python3-jinja2
+
+      - name: Install pinned Meson
+        run: |
+          set -euo pipefail
+          bash ./ensure-meson.sh
+          echo "$GITHUB_WORKSPACE/vendor/meson-bin" >> "$GITHUB_PATH"
+
+      - name: Install Android NDK r27c
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --retry-delay 2 \
+            --output "$RUNNER_TEMP/android-ndk.zip" \
+            "https://dl.google.com/android/repository/android-ndk-r27c-linux.zip"
+          unzip -q "$RUNNER_TEMP/android-ndk.zip" -d "$RUNNER_TEMP"
+          echo "ANDROID_NDK_HOME=$RUNNER_TEMP/android-ndk-r27c" >> "$GITHUB_ENV"
+
+      - name: Show build environment
+        run: |
+          set -euo pipefail
+          uname -a
+          meson --version
+          pkg-config --version
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --version
+
+      - name: Download mpv source code
+        run: bash ./download.sh
+
+      - name: Build mpv library
+        run: bash ./build-android.sh arm64-v8a
+
+      - name: Prepare artifacts
+        run: |
+          set -euo pipefail
+          LABEL="manual-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:7}"
+          PKG_NAME="libmpv-${LABEL}-android-arm64-v8a"
+          bash ./package-android-runtime.sh \
+            --build-dir "$GITHUB_WORKSPACE/vendor/mobile/android-arm64-v8a" \
+            --out-dir "$GITHUB_WORKSPACE/release" \
+            --pkg-name "$PKG_NAME"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: libmpv-manual-android-arm64-v8a-${{ github.run_number }}
+          path: |
+            libmpv-*.tar.gz
+            libmpv-*.tar.gz.sha256
+          compression-level: 0
+
+  android-x86_64:
+    if: ${{ inputs.abi == 'all' || inputs.abi == 'x86_64' }}
+    name: Build libmpv (Android / x86_64)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    env:
+      ANDROID_API: "26"
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install build toolchain
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential curl git unzip make \
+            cmake ninja-build pkg-config \
+            nasm autoconf automake libtool \
+            python3 python3-jinja2
+
+      - name: Install pinned Meson
+        run: |
+          set -euo pipefail
+          bash ./ensure-meson.sh
+          echo "$GITHUB_WORKSPACE/vendor/meson-bin" >> "$GITHUB_PATH"
+
+      - name: Install Android NDK r27c
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --retry-delay 2 \
+            --output "$RUNNER_TEMP/android-ndk.zip" \
+            "https://dl.google.com/android/repository/android-ndk-r27c-linux.zip"
+          unzip -q "$RUNNER_TEMP/android-ndk.zip" -d "$RUNNER_TEMP"
+          echo "ANDROID_NDK_HOME=$RUNNER_TEMP/android-ndk-r27c" >> "$GITHUB_ENV"
+
+      - name: Show build environment
+        run: |
+          set -euo pipefail
+          uname -a
+          meson --version
+          pkg-config --version
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --version
+
+      - name: Download mpv source code
+        run: bash ./download.sh
+
+      - name: Build mpv library
+        run: bash ./build-android.sh x86_64
+
+      - name: Prepare artifacts
+        run: |
+          set -euo pipefail
+          LABEL="manual-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:7}"
+          PKG_NAME="libmpv-${LABEL}-android-x86_64"
+          bash ./package-android-runtime.sh \
+            --build-dir "$GITHUB_WORKSPACE/vendor/mobile/android-x86_64" \
+            --out-dir "$GITHUB_WORKSPACE/release" \
+            --pkg-name "$PKG_NAME"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: libmpv-manual-android-x86_64-${{ github.run_number }}
+          path: |
+            libmpv-*.tar.gz
+            libmpv-*.tar.gz.sha256
+          compression-level: 0

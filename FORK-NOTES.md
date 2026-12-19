@@ -54,6 +54,28 @@ closed-source or soia-specific components.
 - **Recursive dependency bundling** (`otool -L` / `ldd` / `objdump` scan + `@rpath` rewrite).
 - **sha256-gated release artifacts**.
 
+## What was added for fyom (not in `FengZeng/mpv`)
+
+- **Android build** (`build-android.sh`, `package-android-runtime.sh`) — NDK
+  cross build of the full dependency set (FFmpeg n8.1, dav1d 1.5.3, libass,
+  freetype, harfbuzz, fribidi, libunibreak, lcms2, uchardet, zimg, opus,
+  libplacebo 7.387.0) as static libraries, linked into `libmpv.so` with
+  MediaCodec/JNI, Android EGL, OpenSL ES, AudioTrack and 16 KB
+  `PT_LOAD` alignment. Output per ABI: `lib/libmpv.so` + `include/mpv`.
+- **iOS build** (`build-ios.sh`, `package-ios-runtime.sh`) — Xcode cross build
+  of the same static dependency set for `iphoneos arm64` and
+  `iphonesimulator arm64`, packaged as `Libmpv.xcframework` with headers,
+  module map and Info.plist. Uses `ios-gl`, VideoToolbox, AudioUnit and
+  SecureTransport (no Vulkan).
+- **Shared mobile recipes** (`mobile-deps.sh`) — pinned dependency versions,
+  meson/autotools/cmake static-build helpers, and a pkg-config wrapper that
+  requests `--static` libs while hiding the C++ runtime (the final link adds
+  `libc++_static` on Android and `libc++` on iOS).
+- **Workflows** (`.github/workflows/{android,ios}-ci.yml`) and Android/iOS jobs
+  in `ci.yml` — manual builds plus tag-release assets.
+- Mobile builds share `download.sh`; `MPV_VERSION` continues to pin the mpv
+  source for every platform.
+
 ## Release tagging convention
 
 fyom-controlled tags: `fyom-v0.41.0-r1`, `fyom-v0.41.0-r2`, … (based on upstream mpv `v0.41.0`),

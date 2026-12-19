@@ -341,10 +341,167 @@ jobs:
             libmpv-*.tar.gz
             libmpv-*.tar.gz.sha256
 
+  android-build:
+    name: Build libmpv (Android / ${{ matrix.abi }})
+    runs-on: ubuntu-24.04
+    env:
+      ANDROID_API: "26"
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - abi: arm64-v8a
+          - abi: x86_64
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Install build toolchain
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            build-essential curl git unzip make \
+            cmake ninja-build pkg-config \
+            nasm autoconf automake libtool \
+            python3 python3-jinja2
+
+      - name: Install pinned Meson
+        run: |
+          set -euo pipefail
+          bash ./ensure-meson.sh
+          echo "$GITHUB_WORKSPACE/vendor/meson-bin" >> "$GITHUB_PATH"
+
+      - name: Install Android NDK r27c
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --retry-delay 2 \
+            --output "$RUNNER_TEMP/android-ndk.zip" \
+            "https://dl.google.com/android/repository/android-ndk-r27c-linux.zip"
+          unzip -q "$RUNNER_TEMP/android-ndk.zip" -d "$RUNNER_TEMP"
+          echo "ANDROID_NDK_HOME=$RUNNER_TEMP/android-ndk-r27c" >> "$GITHUB_ENV"
+
+      - name: Show build environment
+        run: |
+          set -euo pipefail
+          uname -a
+          meson --version
+          pkg-config --version
+          "$ANDROID_NDK_HOME/toolchains/llvm/prebuilt/linux-x86_64/bin/clang" --version
+
+      - name: Download mpv source code
+        run: bash ./download.sh
+
+      - name: Build mpv library
+        run: bash ./build-android.sh "${{ matrix.abi }}"
+
+      - name: Prepare artifacts
+        run: |
+          set -euo pipefail
+          REF_SAFE="${GITHUB_REF_NAME//\//-}"
+          MPV_TAG="$REF_SAFE"
+          RELEASE_REV="dev"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)-r([0-9]+)$ ]]; then
+            MPV_TAG="${BASH_REMATCH[1]}"
+            RELEASE_REV="r${BASH_REMATCH[2]}"
+          elif [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            MPV_TAG="${BASH_REMATCH[1]}"
+            RELEASE_REV="r0"
+          fi
+          PKG_NAME="libmpv-${MPV_TAG}-${RELEASE_REV}-android-${{ matrix.abi }}"
+          bash ./package-android-runtime.sh \
+            --build-dir "$GITHUB_WORKSPACE/vendor/mobile/android-${{ matrix.abi }}" \
+            --out-dir "$GITHUB_WORKSPACE/release" \
+            --pkg-name "$PKG_NAME"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: libmpv-android-${{ matrix.abi }}-${{ github.run_id }}
+          path: |
+            libmpv-*.tar.gz
+            libmpv-*.tar.gz.sha256
+
+  ios-build:
+    name: Build libmpv (iOS / xcframework)
+    runs-on: macos-15
+    env:
+      IOS_DEPLOYMENT_TARGET: "16.0"
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build tools
+        run: |
+          set -euo pipefail
+          python3 -m pip install --upgrade pip
+          python3 -m pip install jinja2
+          FORMULAE=(pkgconf autoconf autoconf-archive automake libtool nasm)
+          MISSING=()
+          for f in "${FORMULAE[@]}"; do
+            if ! brew list --formula "$f" >/dev/null 2>&1; then
+              MISSING+=("$f")
+            fi
+          done
+          if [ "${#MISSING[@]}" -gt 0 ]; then
+            brew update
+            brew install -q "${MISSING[@]}"
+          fi
+
+      - name: Install pinned Meson
+        run: |
+          set -euo pipefail
+          bash ./ensure-meson.sh
+          echo "$GITHUB_WORKSPACE/vendor/meson-bin" >> "$GITHUB_PATH"
+
+      - name: Show build environment
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          meson --version
+          pkg-config --version
+          python3 -c 'import jinja2; print("jinja2", jinja2.__version__)'
+
+      - name: Download mpv source code
+        run: bash ./download.sh
+
+      - name: Build Libmpv.xcframework
+        run: bash ./build-ios.sh
+
+      - name: Prepare artifacts
+        run: |
+          set -euo pipefail
+          REF_SAFE="${GITHUB_REF_NAME//\//-}"
+          MPV_TAG="$REF_SAFE"
+          RELEASE_REV="dev"
+          if [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)-r([0-9]+)$ ]]; then
+            MPV_TAG="${BASH_REMATCH[1]}"
+            RELEASE_REV="r${BASH_REMATCH[2]}"
+          elif [[ "$GITHUB_REF_TYPE" == "tag" && "$GITHUB_REF_NAME" =~ ^v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            MPV_TAG="${BASH_REMATCH[1]}"
+            RELEASE_REV="r0"
+          fi
+          PKG_NAME="libmpv-${MPV_TAG}-${RELEASE_REV}-ios-xcframework"
+          bash ./package-ios-runtime.sh \
+            --build-dir "$GITHUB_WORKSPACE/vendor/mobile/ios" \
+            --pkg-name "$PKG_NAME"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: libmpv-ios-${{ github.run_id }}
+          path: |
+            libmpv-*.zip
+            libmpv-*.zip.sha256
+
   publish-release:
     name: Publish GitHub Release
     if: startsWith(github.ref, 'refs/tags/v')
-    needs: [macos-build, linux-build, mingw64-build]
+    needs: [macos-build, linux-build, mingw64-build, android-build, ios-build]
     runs-on: ubuntu-latest
     steps:
       - name: Download all build artifacts
@@ -358,4 +515,6 @@ jobs:
           files: |
             release-assets/**/*.tar.gz
             release-assets/**/*.tar.gz.sha256
+            release-assets/**/*.zip
+            release-assets/**/*.zip.sha256
           generate_release_notes: true

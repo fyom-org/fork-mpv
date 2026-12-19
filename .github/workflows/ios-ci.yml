@@ -1,0 +1,91 @@
+name: Manual Build - iOS
+
+on:
+  workflow_dispatch:
+    inputs:
+      sim_x86_64:
+        description: "Include the x86_64 simulator slice"
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-manual-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  ios:
+    name: Build libmpv (iOS / xcframework)
+    runs-on: macos-15
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    env:
+      IOS_DEPLOYMENT_TARGET: "16.0"
+      BUILD_SIM_X86_64: ${{ inputs.sim_x86_64 && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install build tools
+        run: |
+          set -euo pipefail
+          python3 -m pip install --upgrade pip
+          python3 -m pip install jinja2
+          FORMULAE=(pkgconf autoconf autoconf-archive automake libtool nasm)
+          MISSING=()
+          for f in "${FORMULAE[@]}"; do
+            if ! brew list --formula "$f" >/dev/null 2>&1; then
+              MISSING+=("$f")
+            fi
+          done
+          if [ "${#MISSING[@]}" -gt 0 ]; then
+            brew update
+            brew install -q "${MISSING[@]}"
+          fi
+
+      - name: Install pinned Meson
+        run: |
+          set -euo pipefail
+          bash ./ensure-meson.sh
+          echo "$GITHUB_WORKSPACE/vendor/meson-bin" >> "$GITHUB_PATH"
+
+      - name: Show build environment
+        run: |
+          set -euo pipefail
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-version
+          meson --version
+          pkg-config --version
+          python3 -c 'import jinja2; print("jinja2", jinja2.__version__)'
+
+      - name: Download mpv source code
+        run: bash ./download.sh
+
+      - name: Build Libmpv.xcframework
+        run: bash ./build-ios.sh
+
+      - name: Prepare artifacts
+        run: |
+          set -euo pipefail
+          LABEL="manual-${GITHUB_RUN_NUMBER}-${GITHUB_SHA:0:7}"
+          PKG_NAME="libmpv-${LABEL}-ios-xcframework"
+          bash ./package-ios-runtime.sh \
+            --build-dir "$GITHUB_WORKSPACE/vendor/mobile/ios" \
+            --pkg-name "$PKG_NAME"
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: libmpv-manual-ios-xcframework-${{ github.run_number }}
+          path: |
+            libmpv-*.zip
+            libmpv-*.zip.sha256
+          compression-level: 0
