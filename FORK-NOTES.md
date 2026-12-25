@@ -76,8 +76,8 @@ closed-source or soia-specific components.
 - **Linux HTTPS playback** — `build-ffmpeg.sh` explicitly enables GnuTLS,
   checks that FFmpeg registers the HTTPS protocol, and supports an optional
   real-URL read check. Linux workflows and the local-build instructions install
-  `libgnutls28-dev`; the existing recursive packager includes its runtime
-  dependencies.
+  `libgnutls28-dev` and `libunistring-dev`; the existing recursive packager
+  includes their runtime dependencies.
 - Mobile builds share `download.sh`; `MPV_VERSION` continues to pin the mpv
   source for every platform.
 
