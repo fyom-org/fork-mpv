@@ -297,6 +297,12 @@ if [ "$TARGET_OS" != "mingw32" ]; then
     )
 fi
 
+if [ "$TARGET_OS" = "mingw32" ]; then
+    VULKAN_HEADERS_PREFIX="$(bash "$PROJECT_ROOT/install-vulkan-headers.sh")"
+    export CFLAGS="-I$VULKAN_HEADERS_PREFIX/include ${CFLAGS:-}"
+    export CXXFLAGS="-I$VULKAN_HEADERS_PREFIX/include ${CXXFLAGS:-}"
+fi
+
 echo "Configuring FFmpeg with prefix=$FFMPEG_PREFIX"
 echo "FFmpeg configure args:"
 printf '  %q\n' "${CONFIGURE_ARGS[@]}"

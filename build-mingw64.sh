@@ -42,6 +42,10 @@ if ! command -v ninja >/dev/null 2>&1; then
     exit 1
 fi
 
+VULKAN_HEADERS_PREFIX="$(bash "$PROJECT_ROOT/install-vulkan-headers.sh")"
+export CFLAGS="-I$VULKAN_HEADERS_PREFIX/include ${CFLAGS:-}"
+export CXXFLAGS="-I$VULKAN_HEADERS_PREFIX/include ${CXXFLAGS:-}"
+
 echo "Building with MINGW_PREFIX=$MINGW_PREFIX"
 echo "Building with FFMPEG_PREFIX=$FFMPEG_PREFIX (exists: $([ -d "$FFMPEG_PREFIX" ] && echo yes || echo no))"
 echo "Using PKG_CONFIG_PATH=$PKG_CONFIG_PATH"

@@ -73,6 +73,9 @@ closed-source or soia-specific components.
   `libc++_static` on Android and `libc++` on iOS).
 - **Workflows** (`.github/workflows/{android,ios}-ci.yml`) and Android/iOS jobs
   in `ci.yml` — manual builds plus tag-release assets.
+- **Windows Vulkan compatibility** — the FFmpeg and mpv build scripts install
+  the same pinned Vulkan Headers as the vcpkg overlay, preventing older MSYS2
+  headers from hiding `VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME`.
 - **Linux HTTPS playback** — `build-ffmpeg.sh` explicitly enables GnuTLS,
   checks that FFmpeg registers the HTTPS protocol, and supports an optional
   real-URL read check. Linux workflows and the local-build instructions install
