@@ -73,6 +73,11 @@ closed-source or soia-specific components.
   `libc++_static` on Android and `libc++` on iOS).
 - **Workflows** (`.github/workflows/{android,ios}-ci.yml`) and Android/iOS jobs
   in `ci.yml` — manual builds plus tag-release assets.
+- **Linux HTTPS playback** — `build-ffmpeg.sh` explicitly enables GnuTLS,
+  checks that FFmpeg registers the HTTPS protocol, and supports an optional
+  real-URL read check. Linux workflows and the local-build instructions install
+  `libgnutls28-dev`; the existing recursive packager includes its runtime
+  dependencies.
 - Mobile builds share `download.sh`; `MPV_VERSION` continues to pin the mpv
   source for every platform.
 

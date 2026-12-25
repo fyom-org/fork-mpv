@@ -92,7 +92,7 @@ sudo apt-get install -y \
   build-essential git curl python3 meson ninja-build pkg-config nasm \
   libfreetype-dev libfribidi-dev liblcms2-dev libluajit-5.1-dev \
   libass-dev libopus-dev librubberband-dev \
-  zlib1g-dev libbz2-dev liblzma-dev \
+  zlib1g-dev libbz2-dev liblzma-dev libgnutls28-dev \
   libpipewire-0.3-dev libpulse-dev \
   libxss-dev libxpresent-dev \
   libwayland-dev wayland-protocols libxkbcommon-dev \
