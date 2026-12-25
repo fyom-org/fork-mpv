@@ -180,6 +180,11 @@ for tool in curl tar make meson ninja pkg-config strip "$FFMPEG_CC" "$FFMPEG_CXX
     fi
 done
 
+if [ "$TARGET_OS" = "linux" ] && ! "$PKG_CONFIG" --exists gnutls; then
+    echo "GnuTLS development files are required for HTTPS support (Ubuntu/Debian: libgnutls28-dev)" >&2
+    exit 1
+fi
+
 rm -rf "$FFMPEG_PREFIX"
 mkdir -p "$FFMPEG_PREFIX"
 
@@ -273,6 +278,12 @@ CONFIGURE_ARGS=(
     --enable-zlib
 )
 
+if [ "$TARGET_OS" = "linux" ]; then
+    CONFIGURE_ARGS+=(
+        --enable-gnutls
+    )
+fi
+
 if [ "$FFMPEG_ENABLE_CROSS_COMPILE" = "1" ]; then
     CONFIGURE_ARGS+=(
         --enable-cross-compile
@@ -307,5 +318,9 @@ echo "Stripping FFmpeg runtime libraries..."
 find "$FFMPEG_PREFIX" -name "$STRIP_PATTERN" -type f -exec strip --strip-unneeded {} + 2>/dev/null || true
 
 popd >/dev/null
+
+if [ "$TARGET_OS" = "linux" ]; then
+    bash "$PROJECT_ROOT/check-ffmpeg-https.sh" "$FFMPEG_PREFIX"
+fi
 
 echo "FFmpeg build output ready in: $FFMPEG_PREFIX"
